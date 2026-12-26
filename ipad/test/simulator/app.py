@@ -31,6 +31,20 @@ def read(pc, count):
     return data
 
 
+def closes(pc, name):
+    """L'app deve chiudere il collegamento; il tempo dipende anche da quanto è lento il simulatore."""
+    pc.settimeout(40)
+    start = time.time()
+    try:
+        assert pc.recv(1) == b"", name + ": dati inattesi invece della chiusura"
+    except TimeoutError:
+        subprocess.run(["sample", "Tavoletta", "2", "-file", "blocco.txt"])
+        print(open("blocco.txt").read()[:6000])
+        simctl("io", udid, "screenshot", "non-chiusa.png")
+        raise
+    print("ok      in secondo piano chiude il collegamento: %s, dopo %.1f s" % (name, time.time() - start))
+
+
 def surface(pc):
     version, kind, length, width, height = struct.unpack("<BBHHH", read(pc, 8))
     assert (version, kind, length) == (2, 1, 4) and width > height > 0, (version, kind, length, width, height)
@@ -64,11 +78,8 @@ simctl("io", udid, "screenshot", "schermo.png")
 print("ok      l'immagine del monitor è arrivata (vedi schermo.png)")
 
 simctl("launch", udid, "com.apple.Preferences")
-pc.settimeout(10)
-assert pc.recv(1) == b"", "in secondo piano il collegamento doveva chiudersi"
-monitor.settimeout(10)
-assert monitor.recv(1) == b"", "in secondo piano doveva chiudersi anche lo schermo"
-print("ok      in secondo piano chiude i collegamenti")
+closes(pc, "penna")
+closes(monitor, "schermo")
 
 time.sleep(2)
 simctl("launch", udid, APP)
