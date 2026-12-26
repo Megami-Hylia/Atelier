@@ -147,7 +147,7 @@ I nomi dei comandi cambiano un poco secondo versione e lingua.
 
 Il programma mostra il ping di andata e ritorno sul cavo (mediana e 95° percentile degli ultimi 10 secondi) e i campioni al secondo. Sono sempre valori misurati in quel momento.
 
-Misure fatte sul PC di sviluppo (Windows 11, Ryzen 7 5700G), **senza cavo e senza iPad**:
+Misure fatte sul PC di sviluppo (Windows 11, Ryzen 7 5700G); solo l'ultima riga usa il cavo e un iPad vero:
 
 | Tratto | Mediana | 95° percentile |
 |---|---|---|
