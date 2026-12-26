@@ -94,3 +94,7 @@ pc.close()
 monitor.close()
 time.sleep(1)
 simctl("io", udid, "screenshot", "in-attesa.png")
+for name in (APP, "com.apple.Preferences"):
+    simctl("terminate", udid, name)
+time.sleep(3)
+simctl("io", udid, "screenshot", "icona.png")

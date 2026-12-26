@@ -1,4 +1,4 @@
-# Tavoletta
+# Atelier
 
 Usa l'iPad con Apple Pencil come tavoletta grafica del PC, attraverso il cavo USB. L'iPad manda ogni campione della Pencil (posizione, pressione, inclinazione); il PC muove una vera penna di Windows Ink, che PhotoCraft, Photoshop, Krita e Clip Studio vedono come una tavoletta. Sull'iPad compare lo schermo del PC, così vedi quello che disegni sotto la punta.
 
@@ -16,26 +16,26 @@ Serve: iPad con iPadOS 15 o successivo e Apple Pencil, un cavo che trasmetta anc
 ### 1. Prepara il PC
 
 1. Se hai iTunes o iCloud dal Microsoft Store, disinstallali: Sideloadly non funziona con quelle versioni.
-2. Installa [iTunes dal sito di Apple](https://www.apple.com/itunes/download/win64): contiene il servizio che fa passare i dati nel cavo, necessario anche a Tavoletta: non disinstallarlo dopo aver installato l'app.
+2. Installa [iTunes dal sito di Apple](https://www.apple.com/itunes/download/win64): contiene il servizio che fa passare i dati nel cavo, necessario anche ad Atelier: non disinstallarlo dopo aver installato l'app.
 3. Dalla pagina di [Sideloadly](https://sideloadly.io) installa "Web iCloud" e poi Sideloadly.
 4. Riavvia il PC.
 5. Collega l'iPad con il cavo, sbloccalo, tocca **Autorizza** e inserisci il codice.
-6. Copia `Tavoletta.exe` dove preferisci. Non va installato. Se Windows avvisa che l'autore è sconosciuto: **Ulteriori informazioni**, poi **Esegui comunque**.
+6. Copia `Atelier.exe` dove preferisci. Non va installato. Se Windows avvisa che l'autore è sconosciuto: **Ulteriori informazioni**, poi **Esegui comunque**.
 
 ### 2. Procurati l'app per l'iPad
 
-`Tavoletta.ipa` viene compilata su un Mac di GitHub, quindi non serve averne uno:
+`Atelier.ipa` viene compilata su un Mac di GitHub, quindi non serve averne uno:
 
 1. Apri il repository su GitHub, scheda **Actions**, **App iPad**.
 2. Se non c'è un'esecuzione recente con la spunta verde, premi **Run workflow** e aspetta qualche minuto.
-3. Apri l'esecuzione e scarica **Tavoletta-ipa** in fondo alla pagina. Dentro lo zip c'è `Tavoletta.ipa`.
+3. Apri l'esecuzione e scarica **Atelier-ipa** in fondo alla pagina. Dentro lo zip c'è `Atelier.ipa`.
 
 GitHub conserva il file per 90 giorni: tienine una copia. Le esecuzioni su Mac consumano i minuti gratuiti di un repository privato dieci volte più in fretta di quelle normali.
 
 ### 3. Installa l'app con Sideloadly
 
 1. Apri Sideloadly con l'iPad collegato e sbloccato: deve comparire in **iDevice**.
-2. Trascina `Tavoletta.ipa` nella finestra.
+2. Trascina `Atelier.ipa` nella finestra.
 3. Scrivi il tuo Apple ID gratuito e premi **Start**. Password e codice di verifica vanno inseriti da te in Sideloadly, che dichiara di mandarli solo ad Apple. Se preferisci, usa un Apple ID creato apposta.
 4. Aspetta "Done".
 
@@ -43,7 +43,7 @@ GitHub conserva il file per 90 giorni: tienine una copia. Le esecuzioni su Mac c
 
 1. **Impostazioni > Generali > VPN e gestione dispositivo** ("dispositivi" su iPadOS 15), tocca il tuo Apple ID, **Autorizza**. Serve internet. Da iPadOS 18 il pulsante è **Consenti e riavvia**.
 2. Da iPadOS 16: **Impostazioni > Privacy e sicurezza > Modalità sviluppatore** (**Modalità Sviluppo** da iPadOS 18), attivala, riavvia e conferma. La voce compare solo dopo aver installato l'app.
-3. Apri Tavoletta sull'iPad: schermo scuro e, in alto a sinistra, "In attesa del PC".
+3. Apri Atelier sull'iPad: schermo scuro e, in alto a sinistra, "In attesa del PC".
 
 ### 5. Ogni 7 giorni
 
@@ -53,17 +53,17 @@ Limiti dell'account gratuito: 3 app per dispositivo e 10 identificativi nuovi og
 
 ### Da fare una volta: schermo intero e gesti dell'iPad
 
-Da iPadOS 26 un'app non può più imporsi a schermo intero: in **Impostazioni > Multitasking e gesti** scegli la modalità con le app a schermo intero ("Full Screen Apps" in inglese), non quella a finestre né Stage Manager. In una finestra Tavoletta funziona, ma l'area per disegnare è più piccola.
+Da iPadOS 26 un'app non può più imporsi a schermo intero: in **Impostazioni > Multitasking e gesti** scegli la modalità con le app a schermo intero ("Full Screen Apps" in inglese), non quella a finestre né Stage Manager. In una finestra Atelier funziona, ma l'area per disegnare è più piccola.
 
-Tavoletta chiede a iPadOS di ritardare i gesti dai bordi, ma alcuni si spengono solo dalle impostazioni:
+Atelier chiede a iPadOS di ritardare i gesti dai bordi, ma alcuni si spengono solo dalle impostazioni:
 
 - **Impostazioni > Multitasking e gesti**: disattiva i gesti con quattro e cinque dita, che il palmo può attivare.
 - Gesto della Pencil dagli angoli in basso (schermata e nota rapida): su iPadOS 27 è in **Impostazioni > App > Note > Gesti da un angolo**, metti entrambi gli angoli su **Non attivo**. Nelle versioni precedenti cerca nelle impostazioni di **Note** o di **Apple Pencil**.
-- Per bloccare tutto: **Impostazioni > Accessibilità > Accesso Guidato**, poi tre pressioni del tasto Home dentro Tavoletta.
+- Per bloccare tutto: **Impostazioni > Accessibilità > Accesso Guidato**, poi tre pressioni del tasto Home dentro Atelier.
 
 ## Uso
 
-1. Collega l'iPad, apri l'app, avvia `Tavoletta.exe`. L'ordine non conta e il ricollegamento è automatico.
+1. Collega l'iPad, apri l'app, avvia `Atelier.exe`. L'ordine non conta e il ricollegamento è automatico.
 2. Quando la finestra dice "Collegato: puoi disegnare", la Pencil comanda il monitor scelto e l'iPad ne mostra l'immagine dentro l'area attiva.
 
 | Impostazione | Cosa fa |
@@ -91,7 +91,7 @@ L'immagine è in JPEG di alta qualità: per giudicare i colori guarda il monitor
 
 Le dita vanno appoggiate insieme. Mentre disegni, e per mezzo secondo dopo, i gesti sono spenti per non far scattare niente con il palmo. Per lo spostamento Windows riceve un vero tocco a due dita nel punto corrispondente del monitor, quindi tieni le dita sopra il foglio e non sopra i pannelli. Annulla e ripeti vanno al programma in primo piano.
 
-**Prova senza iPad** disegna tre tratti simulati attraverso tutto il programma e controlla cosa riceve Windows. Se riesce, il PC è a posto e un eventuale problema sta tra cavo e iPad. Lo stesso controllo da riga di comando è `Tavoletta.exe --prova` (codice di uscita 0 se riesce).
+**Prova senza iPad** disegna tre tratti simulati attraverso tutto il programma e controlla cosa riceve Windows. Se riesce, il PC è a posto e un eventuale problema sta tra cavo e iPad. Lo stesso controllo da riga di comando è `Atelier.exe --prova` (codice di uscita 0 se riesce).
 
 La Pencil di prima generazione non viene vista finché non tocca lo schermo: sul PC il cursore si sposta solo mentre disegni.
 
@@ -136,15 +136,15 @@ I nomi dei comandi cambiano un poco secondo versione e lingua.
 
 | Cosa vedi | Cosa fare |
 |---|---|
-| La penna funziona sul desktop ma **non in un programma** | Quel programma è aperto come amministratore e Windows scarta l'input di chi non lo è. Apri quel programma senza diritti di amministratore oppure, se ti servono, chiudi Tavoletta e aprila con tasto destro, **Esegui come amministratore** |
+| La penna funziona sul desktop ma **non in un programma** | Quel programma è aperto come amministratore e Windows scarta l'input di chi non lo è. Apri quel programma senza diritti di amministratore oppure, se ti servono, chiudi Atelier e aprilo con tasto destro, **Esegui come amministratore** |
 | "Manca il servizio di Apple" | Installa iTunes dal sito di Apple e riavvia. Se il servizio c'è già: `services.msc`, riavvia **Apple Mobile Device Service**. Con l'app Dispositivi Apple del Microsoft Store, tienila aperta |
 | "Collega l'iPad al PC con il cavo" | Sblocca l'iPad, prova un'altra porta o un altro cavo: alcuni portano solo la corrente |
 | "Sblocca l'iPad e tocca Autorizza" | Se la domanda non compare, scollega e ricollega. Se hai toccato "Non autorizzare": **Generali > Trasferisci o inizializza iPad > Ripristina > Ripristina posizione e privacy** |
-| "Apri l'app Tavoletta sull'iPad" | L'app deve essere in primo piano con lo schermo acceso. Se non si apre è scaduta: [rinnovala](#5-ogni-7-giorni) |
-| "Non sono della stessa versione" | Installa `Tavoletta.exe` e `Tavoletta.ipa` della stessa versione |
+| "Apri l'app Atelier sull'iPad" | L'app deve essere in primo piano con lo schermo acceso. Se non si apre è scaduta: [rinnovala](#5-ogni-7-giorni) |
+| "Non sono della stessa versione" | Installa `Atelier.exe` e `Atelier.ipa` della stessa versione |
 | Il tratto non ha pressione | Controlla le impostazioni di Windows Ink del programma, qui sopra |
 | Il tratto parte in ritardo o diventa un clic destro | Disattiva la pressione prolungata, qui sopra |
-| Il tratto va sul monitor sbagliato | Scegli il monitor nella finestra di Tavoletta |
+| Il tratto va sul monitor sbagliato | Scegli il monitor nella finestra di Atelier |
 | Collegato, ma sull'iPad non si vede lo schermo | Sull'iPad c'è la versione vecchia dell'app: [reinstallala](#3-installa-lapp-con-sideloadly) con l'ipa attuale |
 | Il palmo fa scattare i gesti, o un gesto non parte | I limiti (tempi, distanza, larghezza del contatto) sono in cima a `FingerGestures` in `ipad/Canvas.swift` |
 | Il ping è alto o irregolare | Collega l'iPad direttamente al PC, senza hub; chiudi iTunes se sta sincronizzando |
@@ -188,7 +188,7 @@ Test:
 dotnet run --project windows/test -c Release
 ```
 
-Programma in un solo file, in `dist\Tavoletta.exe`:
+Programma in un solo file, in `dist\Atelier.exe`:
 
 ```powershell
 dotnet publish windows/app -c Release -r win-x64 --self-contained -o dist

@@ -36,7 +36,7 @@ sealed unsafe partial class TestForm : Form
     {
         this.closeWhenDone = closeWhenDone;
         monitor = config.Monitor;
-        Text = "Tavoletta - prova";
+        Text = "Atelier - prova";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         Bounds = monitor;

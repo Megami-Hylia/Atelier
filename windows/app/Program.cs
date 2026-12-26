@@ -23,7 +23,7 @@ static unsafe partial class Program
         using var single = TakeMutex();
         if (single == null)
         {
-            MessageBox.Show("Tavoletta è già aperta.", "Tavoletta");
+            MessageBox.Show("Atelier è già aperto.", "Atelier");
             return 1;
         }
         Application.Run(new MainForm());

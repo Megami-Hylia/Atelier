@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Tavoletta;
 
-/// <summary>Impostazioni in %APPDATA%\Tavoletta\impostazioni.json.</summary>
+/// <summary>Impostazioni in %APPDATA%\Tavoletta\impostazioni.json: la cartella ha il vecchio nome dell'app, così le scelte restano.</summary>
 sealed record Settings
 {
     public const double MinArea = 0.2, MaxGamma = 3;

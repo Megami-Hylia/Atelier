@@ -26,7 +26,8 @@ sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Tavoletta";
+        Text = "Atelier";
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoSize = true;
@@ -149,10 +150,10 @@ sealed class MainForm : Form
             LinkState.Connected => "Collegato: puoi disegnare.",
             LinkState.NoDevice => "Collega l'iPad al PC con il cavo e sbloccalo.",
             LinkState.NotPaired => "Sblocca l'iPad e tocca Autorizza, poi inserisci il codice.",
-            LinkState.AppClosed => "Apri l'app Tavoletta sull'iPad.",
+            LinkState.AppClosed => "Apri l'app Atelier sull'iPad.",
             LinkState.ServiceMissing => "Manca il servizio di Apple per il cavo USB. Installa iTunes dal sito di Apple e riavvia il PC. Se usi l'app Dispositivi Apple, tienila aperta.",
             LinkState.Incompatible => $"L'app sull'iPad e questo programma non sono della stessa versione: reinstallali entrambi ({link.Problem}).",
-            LinkState.PenRefused => $"Windows ha rifiutato la penna: {link.Problem?.TrimEnd('.')}. Se disegni in un programma aperto come amministratore, apri come amministratore anche Tavoletta.",
+            LinkState.PenRefused => $"Windows ha rifiutato la penna: {link.Problem?.TrimEnd('.')}. Se disegni in un programma aperto come amministratore, apri come amministratore anche Atelier.",
             _ => "Cerco l'iPad…"
         };
         if (status.Text != text)    // riscriverlo ogni volta farebbe ripetere la frase ai lettori di schermo

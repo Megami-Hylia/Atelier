@@ -5,9 +5,23 @@
 	<key>CFBundleIdentifier</key>
 	<string>app.tavoletta.ipad</string>
 	<key>CFBundleName</key>
-	<string>Tavoletta</string>
+	<string>Atelier</string>
 	<key>CFBundleDisplayName</key>
-	<string>Tavoletta</string>
+	<string>Atelier</string>
+	<key>CFBundleIcons~ipad</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconFiles</key>
+			<array>
+				<string>Icona20x20</string>
+				<string>Icona29x29</string>
+				<string>Icona40x40</string>
+				<string>Icona76x76</string>
+				<string>Icona83.5x83.5</string>
+			</array>
+		</dict>
+	</dict>
 	<key>CFBundleExecutable</key>
 	<string>Tavoletta</string>
 	<key>CFBundlePackageType</key>

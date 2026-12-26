@@ -33,15 +33,15 @@ jobs:
           mkdir -p $app
           xcrun --sdk iphoneos swiftc -swift-version 5 -target arm64-apple-ios15.0 -module-name Tavoletta \
             -parse-as-library -O -whole-module-optimization ipad/*.swift -o $app/Tavoletta
-          cp ipad/Info.plist $app/
+          cp ipad/Info.plist ipad/icone/*.png $app/
           plutil -lint $app/Info.plist
           vtool -show-build $app/Tavoletta
-          zip -qr Tavoletta.ipa Payload
+          zip -qr Atelier.ipa Payload
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Tavoletta-ipa
-          path: Tavoletta.ipa
+          name: Atelier-ipa
+          path: Atelier.ipa
           if-no-files-found: error
 
   simulatore:
@@ -58,7 +58,7 @@ jobs:
             mkdir -p $app
             xcrun --sdk iphonesimulator swiftc -swift-version 5 -target arm64-apple-ios15.0-simulator \
               -module-name Tavoletta -parse-as-library "$@" -o $app/Tavoletta
-            cp ipad/Info.plist $app/
+            cp ipad/Info.plist ipad/icone/*.png $app/
             plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $app/Info.plist
           }
           build vera ipad/*.swift
