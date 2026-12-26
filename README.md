@@ -1,6 +1,6 @@
 # Tavoletta
 
-Usa l'iPad con Apple Pencil come tavoletta grafica del PC, attraverso il cavo USB. L'iPad manda ogni campione della Pencil (posizione, pressione, inclinazione); il PC muove una vera penna di Windows Ink, che PhotoCraft, Photoshop, Krita e Clip Studio vedono come una tavoletta.
+Usa l'iPad con Apple Pencil come tavoletta grafica del PC, attraverso il cavo USB. L'iPad manda ogni campione della Pencil (posizione, pressione, inclinazione); il PC muove una vera penna di Windows Ink, che PhotoCraft, Photoshop, Krita e Clip Studio vedono come una tavoletta. Sull'iPad compare lo schermo del PC, così vedi quello che disegni sotto la punta.
 
 Serve: iPad con iPadOS 15 o successivo e Apple Pencil, un cavo che trasmetta anche i dati, un PC con Windows 11 a 64 bit.
 
@@ -64,7 +64,7 @@ Tavoletta chiede a iPadOS di ritardare i gesti dai bordi, ma alcuni si spengono 
 ## Uso
 
 1. Collega l'iPad, apri l'app, avvia `Tavoletta.exe`. L'ordine non conta e il ricollegamento è automatico.
-2. Quando la finestra dice "Collegato: puoi disegnare", la Pencil comanda il monitor scelto.
+2. Quando la finestra dice "Collegato: puoi disegnare", la Pencil comanda il monitor scelto e l'iPad ne mostra l'immagine dentro l'area attiva.
 
 | Impostazione | Cosa fa |
 |---|---|
@@ -74,6 +74,12 @@ Tavoletta chiede a iPadOS di ritardare i gesti dai bordi, ma alcuni si spengono 
 | Pressione | Verso "morbida" basta meno forza per il tratto pieno. Il massimo della Pencil richiede molta forza: se il tratto è troppo leggero, comincia da qui |
 
 Le impostazioni sono in `%APPDATA%\Tavoletta\impostazioni.json`.
+
+### Lo schermo sull'iPad
+
+Si vede tutto il monitor scelto, non solo il foglio: il programma di disegno deve stare su quel monitor. Per vedere il foglio più grande metti il programma a tutto schermo, nascondi i pannelli che non usi e ingrandisci con due dita. Con l'area attiva al massimo anche l'immagine è la più grande possibile.
+
+L'immagine è in JPEG di alta qualità: per giudicare i colori guarda il monitor. Il puntatore del mouse non compare. Le finestre di Windows che chiedono il permesso di amministratore la interrompono per un attimo.
 
 ### Gesti con le dita
 
@@ -139,6 +145,7 @@ I nomi dei comandi cambiano un poco secondo versione e lingua.
 | Il tratto non ha pressione | Controlla le impostazioni di Windows Ink del programma, qui sopra |
 | Il tratto parte in ritardo o diventa un clic destro | Disattiva la pressione prolungata, qui sopra |
 | Il tratto va sul monitor sbagliato | Scegli il monitor nella finestra di Tavoletta |
+| Collegato, ma sull'iPad non si vede lo schermo | Sull'iPad c'è la versione vecchia dell'app: [reinstallala](#3-installa-lapp-con-sideloadly) con l'ipa attuale |
 | Il palmo fa scattare i gesti, o un gesto non parte | I limiti (tempi, distanza, larghezza del contatto) sono in cima a `FingerGestures` in `ipad/Canvas.swift` |
 | Il ping è alto o irregolare | Collega l'iPad direttamente al PC, senza hub; chiudi iTunes se sta sincronizzando |
 | L'antivirus blocca il programma | L'eseguibile non è firmato. Puoi compilarlo da te, vedi in fondo |
@@ -155,7 +162,9 @@ Misure fatte sul PC di sviluppo (Windows 11, Ryzen 7 5700G); solo l'ultima riga 
 | Dalla penna virtuale di Windows alla finestra che riceve il punto (4 prove da 643 punti, due monitor) | 0,24-0,27 ms | 0,42-0,48 ms |
 | Ping di andata e ritorno sul cavo con un iPad 9 vero (280 ping, massimo 1,93 ms) | 1,07 ms | 1,47 ms |
 
-**Non ancora misurato**: il tempo tra la punta della Pencil e l'app. Il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
+Per l'immagine del monitor, sullo stesso PC a 2560 × 1440: circa 1 ms per copiare lo schermo dalla scheda video, 1 ms per trovare e comprimere un cambiamento piccolo, 6 ms per lo schermo intero.
+
+**Non ancora misurati**: il tempo tra quando il monitor cambia e quando l'iPad lo mostra, e il tempo tra la punta della Pencil e l'app. Il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
 
 ## Modificare il codice
 
