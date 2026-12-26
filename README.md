@@ -153,8 +153,9 @@ Misure fatte sul PC di sviluppo (Windows 11, Ryzen 7 5700G), **senza cavo e senz
 |---|---|---|
 | Dall'invio dell'iPad simulato alla consegna dell'ultimo campione del gruppo a una penna finta (640 campioni) | 0,08 ms | 0,12 ms |
 | Dalla penna virtuale di Windows alla finestra che riceve il punto (4 prove da 643 punti, due monitor) | 0,24-0,27 ms | 0,42-0,48 ms |
+| Ping di andata e ritorno sul cavo con un iPad 9 vero (280 ping, massimo 1,93 ms) | 1,07 ms | 1,47 ms |
 
-**Non ancora misurati**: il ping sul cavo, quindi l'obiettivo di 5 ms di mediana è da verificare con il tuo iPad, e il tempo tra la punta della Pencil e l'app. Quest'ultimo il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
+**Non ancora misurato**: il tempo tra la punta della Pencil e l'app. Il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
 
 ## Modificare il codice
 
