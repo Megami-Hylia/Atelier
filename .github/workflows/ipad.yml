@@ -79,8 +79,13 @@ jobs:
       - name: Tocchi finti sulla tela
         timeout-minutes: 3
         run: |
-          xcrun simctl launch --console-pty $udid app.tavoletta.prove | tee esito.txt
-          grep -q 'Tutte le prove superate' esito.txt
+          # Su un Mac troppo lento iPadOS chiude l'app a metà avvio: si riprova, ma mai dopo una prova fallita.
+          for turn in 1 2 3; do
+            xcrun simctl launch --console-pty $udid app.tavoletta.prove | tee esito.txt
+            if grep -q ERRORE esito.txt; then exit 1; fi
+            if grep -q 'Tutte le prove superate' esito.txt; then exit 0; fi
+          done
+          exit 1
 
       - name: App vera
         timeout-minutes: 5
