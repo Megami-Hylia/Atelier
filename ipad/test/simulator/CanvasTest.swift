@@ -129,7 +129,9 @@ final class TestDelegate: UIResponder, UIApplicationDelegate {
         check(gesture(.moved, [a], at: 0.05).isEmpty, "tremolio: niente")
         a.point.x = 270; b.point.x = 540
         let start = messages(.moved, [], main: a, others: [b])
-        check(start == [Wire.fingers(.down, CGPoint(x: 0.25, y: 400.0 / 810), CGPoint(x: 0.5, y: 400.0 / 810))], "due dita che si muovono: giù \(start)")
+        // UIKit consegna i tocchi in un insieme: quale dito sia il primo è casuale.
+        let left = CGPoint(x: 0.25, y: 400.0 / 810), right = CGPoint(x: 0.5, y: 400.0 / 810)
+        check(start == [Wire.fingers(.down, left, right)] || start == [Wire.fingers(.down, right, left)], "due dita che si muovono: giù \(start)")
         check(gesture(.moved, [b], at: 0.1) == [[6, 1]], "movimento con un solo dito in moto")
         check(gesture(.ended, [a], at: 0.2) == [[6, 2]], "il primo dito che si alza chiude il gesto")
         check(gesture(.moved, [b], at: 0.2).isEmpty && gesture(.ended, [b], at: 0.25).isEmpty, "dopo il gesto non parte annulla")
