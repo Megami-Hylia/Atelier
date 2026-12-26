@@ -107,19 +107,35 @@ sealed class Simulator : IDisposable
         {
             try
             {
-                using var client = listener.AcceptSocket();
+                var client = listener.AcceptSocket();
                 client.NoDelay = true;
-                if (AnswerAsAppleService(client)) ServeAsTablet(client);
+                new Thread(() => Answer(client)) { IsBackground = true }.Start();     // penna e schermo insieme
             }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException or IOException or InvalidOperationException)
+            catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException)
             {
                 if (!listener.Server.IsBound) return;
             }
         }
     }
 
-    /// <summary>Vero se la connessione è diventata il collegamento diretto con l'app.</summary>
-    bool AnswerAsAppleService(Socket client)
+    void Answer(Socket client)
+    {
+        using (client)
+        {
+            try
+            {
+                switch (AnswerAsAppleService(client))
+                {
+                    case Protocol.Port: ServeAsTablet(client); break;
+                    case Protocol.ScreenPort: ServeAsScreen(client); break;
+                }
+            }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException or IOException) { }
+        }
+    }
+
+    /// <summary>La porta dell'app se la connessione è diventata un collegamento diretto, altrimenti 0.</summary>
+    ushort AnswerAsAppleService(Socket client)
     {
         var request = UsbMux.Receive(client);
         switch (UsbMux.Get(request, "MessageType")?.Value)
@@ -128,18 +144,20 @@ sealed class Simulator : IDisposable
                 // Un telefono visto in Wi-Fi e l'iPad con il cavo: il programma deve scegliere il secondo.
                 UsbMux.Send(client, "<dict><key>DeviceList</key><array>" + Device(3, "Network", "telefono")
                     + (Attached ? Device(7, "USB", "ipad") : "") + "</array></dict>");
-                return false;
+                return 0;
             case "ReadPairRecord":
                 UsbMux.Send(client, Paired ? "<dict><key>PairRecordData</key><data>AA==</data></dict>" : Result(2));
-                return false;
+                return 0;
             case "Connect":
-                bool right = UsbMux.Integer(request, "DeviceID") == 7 && UsbMux.Integer(request, "PortNumber") == 0xFC6C;
-                bool accepted = right && Paired && AppOpen;
+                bool right = UsbMux.Integer(request, "DeviceID") == 7;
+                // Le porte arrivano in ordine di rete: 0xFC6C è la 27900, 0x066D la 27910.
+                ushort port = UsbMux.Integer(request, "PortNumber") switch { 0xFC6C => Protocol.Port, 0x066D => Protocol.ScreenPort, _ => 0 };
+                bool accepted = right && port != 0 && Paired && AppOpen;
                 UsbMux.Send(client, Result(accepted ? 0 : right ? 3 : 2));
-                return accepted;
+                return accepted ? port : (ushort)0;
             default:
                 UsbMux.Send(client, Result(1));
-                return false;
+                return 0;
         }
 
         static string Result(int number) => $"<dict><key>MessageType</key><string>Result</string><key>Number</key><integer>{number}</integer></dict>";
@@ -181,6 +199,34 @@ sealed class Simulator : IDisposable
         {
             ready.Reset();
             app = null;
+        }
+    }
+
+    /// <summary>L'immagine ricostruita dai riquadri ricevuti; da leggere dentro un lock su questo oggetto.</summary>
+    public Bitmap? Picture { get; private set; }
+    public int LastTiles { get; private set; }
+
+    void ServeAsScreen(Socket client)
+    {
+        using var reader = new BinaryReader(new NetworkStream(client));
+        while (true)
+        {
+            if (reader.ReadUInt16() != Protocol.ScreenVersion) throw new IOException("versione dello schermo");
+            var size = new Size(reader.ReadUInt16(), reader.ReadUInt16());
+            var tiles = Enumerable.Range(0, reader.ReadUInt16())
+                .Select(_ => (X: reader.ReadUInt16(), Y: reader.ReadUInt16(), Data: reader.ReadBytes(reader.ReadInt32()))).ToList();
+            lock (this)
+            {
+                if (Picture?.Size != size) Picture = new Bitmap(size.Width, size.Height);
+                using var g = Graphics.FromImage(Picture);
+                foreach (var (x, y, data) in tiles)
+                {
+                    using var tile = new Bitmap(new MemoryStream(data));
+                    g.DrawImage(tile, new Rectangle(x, y, tile.Width, tile.Height));
+                }
+                if (tiles.Count > 0) LastTiles = tiles.Count;
+            }
+            client.Send([1]);
         }
     }
 }

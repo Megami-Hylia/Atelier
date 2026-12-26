@@ -2,26 +2,28 @@ import CoreGraphics
 import Foundation
 
 /// Server TCP raggiungibile solo dall'interno dell'iPad: il PC ci arriva attraverso il cavo.
-/// Vive tutto sul thread principale, lo stesso che riceve i tocchi: un campione parte appena UIKit lo consegna.
-final class Server {
-    var onConnection: ((Bool) -> Void)?
-    var onArea: ((CGRect) -> Void)?
-
-    /// Area di disegno in punti.
-    var surface = CGSize.zero {
-        didSet { if surface != oldValue { sendSurface() } }
-    }
+/// Tutto, chiamate comprese, avviene sulla sua coda.
+class LocalServer {
+    let queue: DispatchQueue
+    var incoming: [UInt8] = []
 
     private let port: UInt16
     private var wanted = false
     private var listener: DispatchSourceRead?
     private var client: DispatchSourceRead?
     private var clientSocket: Int32 = -1
-    private var incoming: [UInt8] = []
+    private var buffer = [UInt8](repeating: 0, count: 1 << 16)
 
-    init(port: UInt16 = Wire.port) {
+    init(port: UInt16, queue: DispatchQueue) {
         self.port = port
+        self.queue = queue
     }
+
+    func connected() {}
+    func disconnected() {}
+
+    /// Consuma i messaggi completi in `incoming`. Un errore chiude il collegamento.
+    func process() throws {}
 
     /// Da chiamare a ogni ritorno in primo piano: iPadOS può chiudere i socket di un'app sospesa senza avvisare.
     func start() {
@@ -29,12 +31,12 @@ final class Server {
         guard listener == nil else { return }
         guard let descriptor = openListener() else {
             // La porta può restare occupata per un attimo dal server precedente.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 if self?.wanted == true { self?.start() }
             }
             return
         }
-        let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: .main)
+        let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
         source.setEventHandler { [weak self] in self?.accept(from: descriptor) }
         source.setCancelHandler { close(descriptor) }
         source.resume()
@@ -52,10 +54,6 @@ final class Server {
         guard client != nil else { return }
         // Una scrittura parziale vuol dire che il PC non legge da molti secondi: meglio ricollegarsi che perdere un "su".
         if Darwin.send(clientSocket, data, data.count, 0) != data.count { disconnect() }
-    }
-
-    private func sendSurface() {
-        if surface.width >= 1, surface.height >= 1 { send(Wire.surface(surface)) }
     }
 
     private func openListener() -> Int32? {
@@ -86,18 +84,16 @@ final class Server {
         enable(TCP_NODELAY, IPPROTO_TCP, on: accepted)
         enable(SO_NOSIGPIPE, SOL_SOCKET, on: accepted)
         _ = fcntl(accepted, F_SETFL, O_NONBLOCK)
-        let source = DispatchSource.makeReadSource(fileDescriptor: accepted, queue: .main)
+        let source = DispatchSource.makeReadSource(fileDescriptor: accepted, queue: queue)
         source.setEventHandler { [weak self] in self?.receive() }
         source.setCancelHandler { close(accepted) }
         clientSocket = accepted
         client = source
         source.resume()
-        onConnection?(true)
-        sendSurface()
+        connected()
     }
 
     private func receive() {
-        var buffer = [UInt8](repeating: 0, count: 1024)
         let count = recv(clientSocket, &buffer, buffer.count, 0)
         guard count > 0 else {
             if count == 0 || (errno != EAGAIN && errno != EINTR) { disconnect() }
@@ -105,12 +101,7 @@ final class Server {
         }
         incoming += buffer[..<count]
         do {
-            while let command = try Wire.next(from: &incoming) {
-                switch command {
-                case .ping(let token): send(Wire.pong(token))
-                case .area(let area): onArea?(area)
-                }
-            }
+            try process()
         } catch {
             disconnect()
         }
@@ -122,11 +113,46 @@ final class Server {
         clientSocket = -1
         incoming = []
         source.cancel()
-        onConnection?(false)
+        disconnected()
     }
 
     private func enable(_ option: Int32, _ level: Int32, on descriptor: Int32) {
         var yes: Int32 = 1
         setsockopt(descriptor, level, option, &yes, socklen_t(MemoryLayout<Int32>.size))
+    }
+}
+
+/// Il collegamento della penna. Sta sul thread principale, lo stesso che riceve i tocchi: un campione parte appena UIKit lo consegna.
+final class Server: LocalServer {
+    var onConnection: ((Bool) -> Void)?
+    var onArea: ((CGRect) -> Void)?
+
+    /// Area di disegno in punti.
+    var surface = CGSize.zero {
+        didSet { if surface != oldValue { sendSurface() } }
+    }
+
+    init(port: UInt16 = Wire.port) {
+        super.init(port: port, queue: .main)
+    }
+
+    override func connected() {
+        onConnection?(true)
+        sendSurface()
+    }
+
+    override func disconnected() { onConnection?(false) }
+
+    override func process() throws {
+        while let command = try Wire.next(from: &incoming) {
+            switch command {
+            case .ping(let token): send(Wire.pong(token))
+            case .area(let area): onArea?(area)
+            }
+        }
+    }
+
+    private func sendSurface() {
+        if surface.width >= 1, surface.height >= 1 { send(Wire.surface(surface)) }
     }
 }

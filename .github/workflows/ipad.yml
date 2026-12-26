@@ -24,7 +24,7 @@ jobs:
 
       - name: Prove di protocollo e server
         run: |
-          swiftc -swift-version 5 ipad/Protocol.swift ipad/Server.swift ipad/test/*.swift -o prove
+          swiftc -swift-version 5 ipad/Protocol.swift ipad/Server.swift ipad/Screen.swift ipad/test/*.swift -o prove
           ./prove protocollo/vettori.txt
 
       - name: Compila l'app
@@ -62,7 +62,7 @@ jobs:
             plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $app/Info.plist
           }
           build vera ipad/*.swift
-          build finta ipad/Protocol.swift ipad/Server.swift ipad/Canvas.swift ipad/test/Client.swift ipad/test/simulator/*.swift
+          build finta ipad/Protocol.swift ipad/Server.swift ipad/Screen.swift ipad/Canvas.swift ipad/test/Client.swift ipad/test/simulator/*.swift
           # L'app di prova parte senza scene: ha un identificativo suo per non sostituire quella vera.
           plutil -remove UIApplicationSceneManifest finta/Tavoletta.app/Info.plist
           plutil -replace CFBundleIdentifier -string app.tavoletta.prove finta/Tavoletta.app/Info.plist

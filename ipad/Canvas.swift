@@ -2,13 +2,15 @@ import UIKit
 
 final class CanvasController: UIViewController {
     private let server: Server
+    private let screen: ScreenServer
     private let status = UILabel()
     private let outline = UIView()
     private var area = CGRect.zero
     private var lowLatency: Any?
 
-    init(server: Server) {
+    init(server: Server, screen: ScreenServer) {
         self.server = server
+        self.screen = screen
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -44,6 +46,8 @@ final class CanvasController: UIViewController {
             self?.area = $0
             self?.view.setNeedsLayout()
         }
+        // L'area attiva corrisponde a tutto il monitor: l'immagine riempie il riquadro e la punta cade sul punto che si vede.
+        screen.onImage = { [weak self] in self?.outline.layer.contents = $0 }
         show(connected: false)
 
         if #available(iOS 18.0, *) {

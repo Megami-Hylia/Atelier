@@ -9,11 +9,11 @@ def simctl(*arguments):
     subprocess.run(["xcrun", "simctl", *arguments], check=True)
 
 
-def connect(seconds=30):
+def connect(seconds=30, port=27900):
     end = time.time() + seconds
     while True:
         try:
-            pc = socket.create_connection(("127.0.0.1", 27900), 2)
+            pc = socket.create_connection(("127.0.0.1", port), 2)
             pc.settimeout(3)
             return pc
         except OSError:
@@ -53,10 +53,22 @@ print("ok      100 ping su 100 (nel simulatore, non sul cavo: mediana %.2f ms, 9
 time.sleep(1)
 simctl("io", udid, "screenshot", "collegata.png")
 
+# Come immagine del monitor va bene una qualunque: la schermata appena fatta, ridotta a 16:9.
+subprocess.run(["sips", "-s", "format", "jpeg", "-z", "720", "1280", "collegata.png", "--out", "monitor.jpg"], check=True, stdout=subprocess.DEVNULL)
+picture = open("monitor.jpg", "rb").read()
+monitor = connect(port=27910)
+monitor.sendall(struct.pack("<4H", 1, 1280, 720, 1) + struct.pack("<HHI", 0, 0, len(picture)) + picture)
+assert read(monitor, 1) == b"\1"
+time.sleep(1)
+simctl("io", udid, "screenshot", "schermo.png")
+print("ok      l'immagine del monitor è arrivata (vedi schermo.png)")
+
 simctl("launch", udid, "com.apple.Preferences")
 pc.settimeout(10)
 assert pc.recv(1) == b"", "in secondo piano il collegamento doveva chiudersi"
-print("ok      in secondo piano chiude il collegamento")
+monitor.settimeout(10)
+assert monitor.recv(1) == b"", "in secondo piano doveva chiudersi anche lo schermo"
+print("ok      in secondo piano chiude i collegamenti")
 
 time.sleep(2)
 simctl("launch", udid, APP)

@@ -1,8 +1,10 @@
 import CoreGraphics
 import Foundation
+import ImageIO
+import IOSurface
 
 // Prove senza iPad: girano sul Mac di GitHub prima di compilare l'app.
-// Uso: swiftc -swift-version 5 ipad/Protocol.swift ipad/Server.swift ipad/test/*.swift -o prove && ./prove protocollo/vettori.txt
+// Uso: swiftc -swift-version 5 ipad/Protocol.swift ipad/Server.swift ipad/Screen.swift ipad/test/*.swift -o prove && ./prove protocollo/vettori.txt
 
 func bytes(_ sample: PenSample) -> [UInt8] {
     var data: [UInt8] = []
@@ -24,7 +26,7 @@ for line in text.split(whereSeparator: \.isNewline) where !line.hasPrefix("#") {
     let words = line.split(separator: " ")
     vectors[String(words[0])] = words.dropFirst().map { UInt8($0, radix: 16)! }
 }
-check(vectors.count == 7, "vettori: sette messaggi")
+check(vectors.count == 8, "vettori: otto messaggi")
 check(Wire.surface(CGSize(width: 1080, height: 810)) == vectors["superficie"], "vettori: superficie")
 check(Wire.pong(0x0102030405060708) == vectors["pong"], "vettori: pong")
 let pen = PenSample(phase: .move, x: 0.25, y: 0.75, pressure: 0.6, altitude: .pi / 6, azimuth: 1.5 * .pi, time: 1234567.890123)
@@ -119,8 +121,96 @@ func testServer() {
     print(String(format: "        ping dentro questo Mac: mediana %.3f ms, 95° percentile %.3f ms", times[99], times[189]))
 }
 
+// ---- schermo
+
+/// JPEG con la metà alta di un colore e quella bassa di un altro: scopre anche le immagini capovolte.
+func jpeg(_ width: Int, _ height: Int, top: [CGFloat], bottom: [CGFloat]) -> [UInt8] {
+    let space = CGColorSpaceCreateDeviceRGB()
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    for (color, y) in [(bottom, 0), (top, height / 2)] {
+        context.setFillColor(CGColor(colorSpace: space, components: color + [1])!)
+        context.fill(CGRect(x: 0, y: y, width: width, height: height / 2))
+    }
+    let data = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return [UInt8](data as Data)
+}
+
+func screenFrame(_ width: Int, _ height: Int, _ tiles: [(x: Int, y: Int, data: [UInt8])]) -> [UInt8] {
+    func u16(_ value: Int) -> [UInt8] { [UInt8(value & 255), UInt8(value >> 8 & 255)] }
+    return u16(1) + u16(width) + u16(height) + u16(tiles.count)
+        + tiles.flatMap { u16($0.x) + u16($0.y) + u16($0.data.count & 0xFFFF) + u16($0.data.count >> 16) + $0.data }
+}
+
+/// Rosso, verde e blu di un punto, 0-255.
+func pixel(_ surface: IOSurface, _ x: Int, _ y: Int) -> [Int] {
+    surface.lock(options: .readOnly, seed: nil)
+    defer { surface.unlock(options: .readOnly, seed: nil) }
+    let point = (surface.baseAddress + y * surface.bytesPerRow + x * 4).assumingMemoryBound(to: UInt8.self)
+    return [2, 1, 0].map { Int(point[$0]) }
+}
+
+func testScreen() {
+    check(screenFrame(2560, 1440, []) == vectors["schermo"], "vettori: schermo")
+    let port: UInt16 = 27903, server = ScreenServer(port: port)
+    var images: [IOSurface?] = []
+    onMain { server.onImage = { images.append($0) } }
+    server.queue.sync { server.start() }
+    guard let pc = connect(to: "127.0.0.1", port: port) else { return check(false, "schermo: collegamento") }
+    func near(_ color: [Int], _ expected: [Int]) -> Bool { zip(color, expected).allSatisfy { abs($0 - $1) < 12 } }
+    func last() -> IOSurface? { onMain { images.last ?? nil } }
+
+    let red = jpeg(128, 128, top: [1, 0, 0], bottom: [0, 0, 1]), green = jpeg(72, 128, top: [0, 1, 0], bottom: [1, 1, 1])
+    let first = screenFrame(200, 128, [(0, 0, red), (128, 0, green)])
+    write(pc, Array(first.prefix(300)))
+    usleep(50_000)
+    write(pc, Array(first.dropFirst(300)))
+    check(read(pc, 1) == [1], "schermo: fotogramma in due pezzi confermato")
+    if let image = last() {
+        check(image.width == 200 && image.height == 128, "schermo: dimensioni")
+        check(near(pixel(image, 5, 5), [255, 0, 0]) && near(pixel(image, 5, 120), [0, 0, 255])
+            && near(pixel(image, 190, 5), [0, 255, 0]) && near(pixel(image, 190, 120), [255, 255, 255]), "schermo: riquadri al loro posto e non capovolti")
+    } else {
+        check(false, "schermo: immagine")
+    }
+    // Ogni copia deve recuperare anche i cambiamenti arrivati mentre toccava alle altre.
+    for step in 0 ..< 4 {
+        let grey = CGFloat(step) / 4
+        write(pc, screenFrame(200, 128, [(step * 16, 0, jpeg(16, 16, top: [grey, 1, 0], bottom: [grey, 1, 0]))]))
+        _ = read(pc, 1)
+    }
+    if let image = last() {
+        check((0 ..< 4).allSatisfy { near(pixel(image, $0 * 16 + 8, 8), [$0 * 64, 255, 0]) } && near(pixel(image, 5, 120), [0, 0, 255]),
+              "schermo: i cambiamenti si sommano")
+    }
+    let before = onMain { images.count }
+    write(pc, screenFrame(200, 128, []))
+    check(read(pc, 1) == [1] && onMain { images.count } == before, "schermo: fotogramma vuoto confermato senza ridisegnare")
+
+    var tiles: [(x: Int, y: Int, data: [UInt8])] = []
+    for y in 0 ..< 11 { for x in 0 ..< 20 { tiles.append((x * 128, y * 128, red)) } }
+    let big = screenFrame(2560, 1440, tiles), start = DispatchTime.now().uptimeNanoseconds
+    for _ in 0 ..< 20 { write(pc, big); _ = read(pc, 1) }
+    print(String(format: "        fotogramma intero 2560x1440 su questo Mac: %.1f ms", Double(DispatchTime.now().uptimeNanoseconds - start) / 2e7))
+
+    write(pc, screenFrame(200, 128, [(100, 0, red)]))
+    check(read(pc, 1).isEmpty, "schermo: riquadro fuori dall'immagine rifiutato")
+    usleep(50_000)
+    check(onMain { images.last! == nil }, "schermo: scollegato, l'immagine sparisce")
+    for bad in [[UInt8(2), 0, 1, 0, 1, 0, 0, 0], screenFrame(0, 10, []), screenFrame(200, 128, [(0, 0, [1, 2, 3])])] {
+        let other = connect(to: "127.0.0.1", port: port)!
+        write(other, bad)
+        check(read(other, 1).isEmpty, "schermo: fotogramma non valido rifiutato")
+    }
+    server.queue.sync { server.stop() }
+}
+
 Thread.detachNewThread {
     testServer()
+    testScreen()
     finish()
 }
 dispatchMain()

@@ -11,3 +11,5 @@ area 02 05 08 00 00 00 00 20 FF FF FF BF
 dita 02 06 09 00 01 00 40 FF BF FF FF 00 00
 # ripeti
 comando 02 07 01 00 02
+# fotogramma dello schermo senza riquadri, 2560 x 1440 (collegamento separato)
+schermo 01 00 00 0A A0 05 00 00

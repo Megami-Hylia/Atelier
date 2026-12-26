@@ -40,3 +40,21 @@ Contenuto del messaggio Penna:
 - Le due dita vanno giù, si muovono e si alzano insieme: un solo messaggio Dita le contiene entrambe.
 - Versione, tipo, direzione, lunghezza o valori non previsti: chi riceve chiude la connessione. Il PC solleva la penna e si ricollega.
 - `vettori.txt` contiene un esempio di ogni messaggio: i test C# e quelli Swift devono produrre esattamente quei byte.
+
+## Schermo
+
+L'immagine del monitor viaggia su un secondo collegamento, porta `27910`, indipendente da quello della penna. Il PC manda fotogrammi così composti (numeri little endian):
+
+| Byte | Campo | Tipo |
+|---|---|---|
+| 0-1 | versione, sempre `1` | u16 |
+| 2-3 | larghezza del monitor in pixel | u16 |
+| 4-5 | altezza | u16 |
+| 6-7 | numero di riquadri | u16 |
+
+Seguono i riquadri, uno dopo l'altro: x u16, y u16, lunghezza u32, poi il JPEG. Le dimensioni del riquadro sono quelle del JPEG.
+
+- Il primo fotogramma contiene tutto il monitor, i successivi solo i riquadri cambiati.
+- L'iPad risponde a ogni fotogramma con un byte `1`. Il PC manda il successivo solo dopo averlo ricevuto.
+- A schermo fermo il PC manda ogni mezzo secondo un fotogramma senza riquadri.
+- Valori non previsti o riquadri fuori dall'immagine: l'iPad chiude il collegamento.

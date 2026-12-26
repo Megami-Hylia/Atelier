@@ -18,6 +18,7 @@ sealed class MainForm : Form
     readonly TableLayoutPanel table = new() { AutoSize = true, ColumnCount = 2, Padding = new Padding(12), Dock = DockStyle.Fill };
     readonly System.Windows.Forms.Timer clock = new() { Interval = 500 }, saving = new() { Interval = 500 };
     readonly TabletLink link;
+    readonly ScreenLink screenLink;
 
     Settings settings = Settings.Load();
     int displayVersion;
@@ -57,6 +58,7 @@ sealed class MainForm : Form
         pressure.Value = (int)Math.Round(Math.Log(settings.PressureGamma, Settings.MaxGamma) * 100);
         ListScreens();
         link = new TabletLink(settings.ToConfig(displayVersion));
+        screenLink = new ScreenLink(() => link.Config.Monitor);
 
         // Solo le azioni dell'utente: se un monitor manca per un momento la scelta salvata non deve cambiare.
         screens.SelectionChangeCommitted += (_, _) => Apply(settings with { Monitor = ((ScreenItem)screens.SelectedItem!).Name });
@@ -84,6 +86,7 @@ sealed class MainForm : Form
     {
         SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
         if (saving.Enabled) Save();
+        screenLink.Dispose();
         link.Dispose();
         base.OnFormClosed(e);
     }

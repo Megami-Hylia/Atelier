@@ -22,6 +22,8 @@ static class Protocol
 {
     public const byte Version = 2;
     public const ushort Port = 27900;
+    /// <summary>Collegamento separato per l'immagine del monitor.</summary>
+    public const ushort ScreenPort = 27910, ScreenVersion = 1;
     public const int HeaderSize = 4;
     public const int PenSize = HeaderSize + 19;
     public const int FingersSize = HeaderSize + 9;

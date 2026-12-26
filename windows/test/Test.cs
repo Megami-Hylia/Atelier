@@ -40,6 +40,7 @@ static class Test
             ("collegamento: messaggi per ogni problema", Problems),
             ("collegamento: due dita, annulla e ripeti", Fingers),
             ("collegamento: cavo staccato con le dita appoggiate", FingersUnplugged),
+            ("schermo: solo i riquadri cambiati, insieme alla penna", ScreenSession),
         }.Select(t => new Thread(() => Run(t.Name, t.Test))).ToList();
         threads.ForEach(t => t.Start());
         threads.ForEach(t => t.Join());
@@ -80,7 +81,7 @@ static class Test
             .Where(line => line.Length > 0 && line[0] != '#')
             .Select(line => line.Split(' ', 2))
             .ToDictionary(parts => parts[0], parts => Convert.FromHexString(parts[1].Replace(" ", "")));
-        Check(vectors.Count == 7, "servono 7 vettori");
+        Check(vectors.Count == 8, "servono 8 vettori");
 
         var pen = new PenSample(PenPhase.Move, 0.25, 0.75, 0.6, Radians(30), Radians(270), 1234567890123);
         const ulong token = 0x0102030405060708;
@@ -98,6 +99,13 @@ static class Test
         Near(two.X1, 0.25, 1e-5, "x del primo dito");
         Near(two.Y1, 0.75, 1e-5, "y del primo dito");
         Check(Protocol.ReadCommand(Payload("comando", MessageType.Command)) == Shortcut.Redo, "comando letto male");
+        using (var blank = new FakeScreen(new Size(2560, 1440)))
+        {
+            var encoder = new ScreenEncoder(blank.Size);
+            encoder.Encode(blank.Pixels, blank.Stride, out int all);
+            Check(all == 240, "il primo fotogramma deve contenere tutti i riquadri");
+            Check(encoder.Encode(blank.Pixels, blank.Stride, out _).SequenceEqual(vectors["schermo"]), "schermo: fotogramma vuoto diverso dal vettore");
+        }
 
         Check(Protocol.ReadSurface(Payload("superficie", MessageType.Surface)) == new Size(1080, 810), "superficie letta male");
         Check(Protocol.ReadToken(Payload("ping", MessageType.Ping)) == token, "ping letto male");
@@ -431,6 +439,32 @@ static class Test
         Check(pen.Log.Count == 0, "la penna non doveva muoversi");
     }
 
+    static void ScreenSession()
+    {
+        using var ipad = new Simulator();
+        var pen = new RecordingPen();
+        using var link = new TabletLink(Config, ipad.Port, _ => pen);
+        // Lati non multipli del riquadro e righe più lunghe dell'immagine, come può darle la scheda video.
+        var bounds = new Rectangle(0, 0, 300, 200);
+        FakeScreen? screen = null;
+        using var video = new ScreenLink(() => bounds, ipad.Port, wanted => screen = new FakeScreen(wanted.Size));
+        Until(() => video.Frames == 1 && ipad.LastTiles == 6, "primo fotogramma intero");
+
+        screen!.Fill(new Rectangle(290, 190, 5, 5), Color.Red);
+        Until(() => video.Frames == 2, "fotogramma con il cambiamento");
+        Check(ipad.LastTiles == 1, $"{ipad.LastTiles} riquadri invece di uno");
+        Check(Seen(292, 192) is { R: > 200, G: < 60, B: < 60 }, $"il cambiamento non si vede: {Seen(292, 192)}");
+        Check(Seen(150, 100) is { R: > 250, G: > 250, B: > 250 }, "il resto deve restare bianco");
+
+        ipad.Send([Sample(PenPhase.Down), Sample(PenPhase.Up)]);
+        Until(() => pen.Sequence == "DUS", "la penna funziona insieme allo schermo");
+        bounds = new Rectangle(0, 0, 128, 64);
+        Until(() => video.Frames == 3 && ipad.LastTiles == 1, "altro monitor");
+        lock (ipad) Check(ipad.Picture!.Size == bounds.Size, "dimensioni del nuovo monitor");
+
+        Color Seen(int x, int y) { lock (ipad) return ipad.Picture!.GetPixel(x, y); }
+    }
+
     static void FingersUnplugged()
     {
         using var ipad = new Simulator();
@@ -620,4 +654,37 @@ sealed class RecordingPen : IPen
     }
 
     public void Dispose() => Disposed = true;
+}
+
+/// <summary>Monitor finto, bianco, con le righe più lunghe del necessario.</summary>
+sealed class FakeScreen : IScreenSource
+{
+    public readonly Size Size;
+    readonly Bitmap image;
+    readonly System.Drawing.Imaging.BitmapData data;
+
+    public FakeScreen(Size size)
+    {
+        Size = size;
+        image = new Bitmap(size.Width + 20, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+        using (var g = Graphics.FromImage(image)) g.Clear(Color.White);
+        data = image.LockBits(new(Point.Empty, image.Size), System.Drawing.Imaging.ImageLockMode.ReadWrite, image.PixelFormat);
+    }
+
+    public nint Pixels => data.Scan0;
+    public int Stride => data.Stride;
+    public void Grab() => Thread.Sleep(5);
+
+    public void Fill(Rectangle area, Color color)
+    {
+        for (int y = area.Top; y < area.Bottom; y++)
+            for (int x = area.Left; x < area.Right; x++)
+                System.Runtime.InteropServices.Marshal.WriteInt32(Pixels + y * Stride + x * 4, color.ToArgb());
+    }
+
+    public void Dispose()
+    {
+        image.UnlockBits(data);
+        image.Dispose();
+    }
 }
