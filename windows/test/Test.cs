@@ -103,7 +103,7 @@ static class Test
         {
             var encoder = new ScreenEncoder(blank.Size);
             encoder.Encode(blank.Pixels, blank.Stride, out int all);
-            Check(all == 240, "il primo fotogramma deve contenere tutti i riquadri");
+            Check(all == 12, "il primo fotogramma deve avere una striscia per ogni riga di riquadri");
             Check(encoder.Encode(blank.Pixels, blank.Stride, out _).SequenceEqual(vectors["schermo"]), "schermo: fotogramma vuoto diverso dal vettore");
         }
 
@@ -448,7 +448,7 @@ static class Test
         var bounds = new Rectangle(0, 0, 300, 200);
         FakeScreen? screen = null;
         using var video = new ScreenLink(() => bounds, ipad.Port, wanted => screen = new FakeScreen(wanted.Size));
-        Until(() => video.Frames == 1 && ipad.LastTiles == 6, "primo fotogramma intero");
+        Until(() => video.Frames == 1 && ipad.LastTiles == 2, "primo fotogramma intero");
 
         screen!.Fill(new Rectangle(290, 190, 5, 5), Color.Red);
         Until(() => video.Frames == 2, "fotogramma con il cambiamento");
@@ -456,11 +456,15 @@ static class Test
         Check(Seen(292, 192) is { R: > 200, G: < 60, B: < 60 }, $"il cambiamento non si vede: {Seen(292, 192)}");
         Check(Seen(150, 100) is { R: > 250, G: > 250, B: > 250 }, "il resto deve restare bianco");
 
+        // Due cambiamenti sulla stessa riga ma non vicini: due strisce, con in mezzo niente da mandare.
+        screen.Fill(new Rectangle(10, 10, 5, 5), Color.Blue);
+        screen.Fill(new Rectangle(270, 10, 5, 5), Color.Blue);
+        Until(() => Seen(12, 12).B > 200 && Seen(12, 12).R < 60 && Seen(272, 12).R < 60, "due cambiamenti lontani");
+
         ipad.Send([Sample(PenPhase.Down), Sample(PenPhase.Up)]);
         Until(() => pen.Sequence == "DUS", "la penna funziona insieme allo schermo");
         bounds = new Rectangle(0, 0, 128, 64);
-        Until(() => video.Frames == 3 && ipad.LastTiles == 1, "altro monitor");
-        lock (ipad) Check(ipad.Picture!.Size == bounds.Size, "dimensioni del nuovo monitor");
+        Until(() => { lock (ipad) return ipad.Picture!.Size == bounds.Size; }, "dimensioni del nuovo monitor");
 
         Color Seen(int x, int y) { lock (ipad) return ipad.Picture!.GetPixel(x, y); }
     }

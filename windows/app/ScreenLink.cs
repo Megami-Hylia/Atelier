@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Net.Sockets;
@@ -116,14 +115,22 @@ sealed unsafe class ScreenEncoder
     public ReadOnlySpan<byte> Encode(nint pixels, int stride, out int tiles)
     {
         int columns = (size.Width + Tile - 1) / Tile, rows = (size.Height + Tile - 1) / Tile;
-        var changed = new ConcurrentBag<(int X, int Y, MemoryStream Data)>();
-        Parallel.For(0, columns * rows, index =>
-        {
-            var area = Rectangle.Intersect(new(index % columns * Tile, index / columns * Tile, Tile, Tile), new(Point.Empty, size));
-            if (Update(pixels, stride, area) || first) changed.Add((area.X, area.Y, Compress(pixels, stride, area)));
-        });
+        var changed = new bool[columns * rows];
+        Parallel.For(0, changed.Length, index => changed[index] = Update(pixels, stride, Area(index, 1)) || first);
         first = false;
-        tiles = changed.Count;
+
+        // I riquadri vicini sulla stessa riga diventano una striscia sola: all'iPad ogni JPEG costa quasi 1 ms, grande o piccolo.
+        var strips = new List<Rectangle>();
+        for (int index = 0, length; index < changed.Length; index += length)
+        {
+            length = 1;
+            if (!changed[index]) continue;
+            while ((index + length) % columns != 0 && changed[index + length]) length++;
+            strips.Add(Area(index, length));
+        }
+        var images = new MemoryStream[strips.Count];
+        Parallel.For(0, images.Length, index => images[index] = Compress(pixels, stride, strips[index]));
+        tiles = strips.Count;
 
         Span<byte> header = stackalloc byte[8];
         frame.SetLength(0);
@@ -132,15 +139,18 @@ sealed unsafe class ScreenEncoder
         BinaryPrimitives.WriteUInt16LittleEndian(header[4..], (ushort)size.Height);
         BinaryPrimitives.WriteUInt16LittleEndian(header[6..], (ushort)tiles);
         frame.Write(header);
-        foreach (var (x, y, data) in changed)
+        foreach (var (area, data) in strips.Zip(images))
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)x);
-            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)y);
+            BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)area.X);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)area.Y);
             BinaryPrimitives.WriteInt32LittleEndian(header[4..], (int)data.Length);
             frame.Write(header);
             data.WriteTo(frame);
         }
         return frame.GetBuffer().AsSpan(0, (int)frame.Length);
+
+        Rectangle Area(int index, int length) =>
+            Rectangle.Intersect(new(index % columns * Tile, index / columns * Tile, length * Tile, Tile), new(Point.Empty, size));
     }
 
     /// <summary>Vero se il riquadro è cambiato; in quel caso lo ricorda.</summary>

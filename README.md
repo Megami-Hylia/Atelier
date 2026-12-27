@@ -164,7 +164,16 @@ Misure fatte sul PC di sviluppo (Windows 11, Ryzen 7 5700G); solo l'ultima riga 
 
 Per l'immagine del monitor, sullo stesso PC a 2560 × 1440: circa 1 ms per copiare lo schermo dalla scheda video, 1 ms per trovare e comprimere un cambiamento piccolo, 6 ms per lo schermo intero.
 
-**Non ancora misurati**: il tempo tra quando il monitor cambia e quando l'iPad lo mostra, e il tempo tra la punta della Pencil e l'app. Il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
+Sul cavo, con un iPad 9 vero, da quando l'immagine del monitor è copiata a quando l'iPad l'ha ricevuta e preparata:
+
+| Cosa cambia | Mediana | 95° percentile |
+|---|---|---|
+| Un tratto piccolo (60 × 60 pixel) | 14,6 ms | 16,5 ms |
+| Tutto lo schermo, 2560 × 1440, per esempio spostando il foglio | 36,3 ms, circa 27 immagini al secondo | 40,3 ms |
+
+Mentre lo schermo viaggia a pieno ritmo il ping della penna resta a circa 1,2 ms di mediana.
+
+**Non ancora misurati**: il ritardo che si vede a occhio, che comprende anche il programma di disegno e i due schermi, e il tempo tra la punta della Pencil e l'app. Il ping non lo comprende, come non comprende il disegno del programma e il monitor. Da iPadOS 18 l'app chiede la consegna rapida della Pencil: l'effetto non è stato misurato.
 
 ## Modificare il codice
 

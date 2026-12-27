@@ -52,7 +52,7 @@ L'immagine del monitor viaggia su un secondo collegamento, porta `27910`, indipe
 | 4-5 | altezza | u16 |
 | 6-7 | numero di riquadri | u16 |
 
-Seguono i riquadri, uno dopo l'altro: x u16, y u16, lunghezza u32, poi il JPEG. Le dimensioni del riquadro sono quelle del JPEG.
+Seguono i riquadri, uno dopo l'altro: x u16, y u16, lunghezza u32, poi il JPEG. Le dimensioni del riquadro sono quelle del JPEG; il PC unisce i riquadri vicini in strisce, perché all'iPad molti JPEG piccoli costano più di pochi grandi.
 
 - Il primo fotogramma contiene tutto il monitor, i successivi solo i riquadri cambiati.
 - L'iPad risponde a ogni fotogramma con un byte `1`. Il PC manda il successivo solo dopo averlo ricevuto.
